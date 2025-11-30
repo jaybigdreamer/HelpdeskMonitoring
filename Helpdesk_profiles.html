@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Helpdesk Profiles</title>
+<style>
+    body { font-family: Arial, sans-serif; background: #f4f4f4; padding: 20px; display:flex; justify-content:center; }
+    .container { background:#fff; padding:20px; border-radius:10px; box-shadow:0 4px 8px rgba(0,0,0,0.1); width:100%; max-width:600px; }
+    input, button { padding:6px 10px; margin:5px 0; border-radius:5px; border:1px solid #ccc; }
+    button { cursor:pointer; background:#007bff; color:#fff; border:none; }
+    button.delete-btn { background:#dc3545; }
+    table { width:100%; border-collapse: collapse; margin-top:15px; }
+    th, td { border:1px solid #ddd; padding:8px; text-align:center; }
+    th { background:#007bff; color:#fff; }
+    tr:nth-child(even) { background:#f9f9f9; }
+</style>
+</head>
+<body>
+<div class="container">
+    <h2>Employee Profiles</h2>
+    <div>
+        <input type="text" id="empName" placeholder="Enter employee name">
+        <button onclick="addEmployee()">Add</button>
+    </div>
+    <table>
+        <thead>
+            <tr><th>#</th><th>Name</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="employeeTable"></tbody>
+    </table>
+</div>
+
+<script>
+let employees = JSON.parse(localStorage.getItem('employees') || '[]');
+
+function renderEmployees() {
+    const tbody = document.getElementById('employeeTable');
+    tbody.innerHTML = '';
+    employees.forEach((emp,index)=>{
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td>${index+1}</td>
+            <td><input type="text" value="${emp}" onchange="updateEmployee(${index}, this.value)"></td>
+            <td><button class="delete-btn" onclick="deleteEmployee(${index})">Delete</button></td>
+        `;
+        tbody.appendChild(row);
+    });
+    localStorage.setItem('employees', JSON.stringify(employees));
+}
+
+function addEmployee(){
+    const name = document.getElementById('empName').value.trim();
+    if(!name) return alert('Enter a name');
+    if(employees.includes(name)) return alert('Already exists');
+    employees.push(name);
+    document.getElementById('empName').value='';
+    renderEmployees();
+}
+
+function updateEmployee(index, value){
+    if(!value.trim()) return alert('Name cannot be empty');
+    if(employees.includes(value) && value !== employees[index]) return alert('Already exists');
+    employees[index]=value;
+    renderEmployees();
+}
+
+function deleteEmployee(index){
+    if(!confirm('Delete this employee?')) return;
+    employees.splice(index,1);
+    renderEmployees();
+}
+
+renderEmployees();
+</script>
+</body>
+</html>

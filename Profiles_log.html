@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Attendance Logs</title>
+<style>
+    body { font-family: Arial; background:#f4f4f4; padding:20px; display:flex; justify-content:center; }
+    .container { background:#fff; padding:20px; border-radius:10px; box-shadow:0 4px 8px rgba(0,0,0,0.1); width:100%; max-width:950px; }
+    input, select, button { padding:6px 10px; margin:5px 0; border-radius:5px; border:1px solid #ccc; }
+    button { cursor:pointer; background:#007bff; color:#fff; border:none; }
+    button.delete-btn { background:#dc3545; }
+    table { width:100%; border-collapse: collapse; margin-top:15px; }
+    th, td { border:1px solid #ddd; padding:8px; text-align:center; }
+    th { background:#007bff; color:#fff; }
+    tr:nth-child(even) { background:#f9f9f9; }
+    .controls { display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-top:10px; }
+</style>
+</head>
+<body>
+<div class="container">
+    <h2>Attendance Logs</h2>
+
+    <div>
+        <label>Select Employee:</label>
+        <select id="employeeSelect"></select>
+    </div>
+
+    <div>
+        <input type="date" id="date">
+        <input type="time" id="timeIn">
+        <input type="time" id="timeOut">
+        <select id="status">
+            <option value="Present">Present</option>
+            <option value="Absent">Absent</option>
+            <option value="On Leave">On Leave</option>
+        </select>
+        <button onclick="addLog()">Add</button>
+    </div>
+
+    <div class="controls">
+        <input type="month" id="month" onchange="filterByMonth()">
+        <button onclick="downloadCSV()">Download CSV</button>
+    </div>
+
+    <table>
+        <thead>
+            <tr><th>#</th><th>Name</th><th>Date</th><th>Time In</th><th>Time Out</th><th>Status</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="attendanceTable"></tbody>
+    </table>
+</div>
+
+<script>
+let employees = JSON.parse(localStorage.getItem('employees') || '[]');
+let attendanceLogs = JSON.parse(localStorage.getItem('attendanceLogs') || '{}');
+
+// Populate employee dropdown
+const select = document.getElementById('employeeSelect');
+function renderEmployeeDropdown(){
+    select.innerHTML = '<option value="">-- Select Employee --</option>';
+    employees.forEach(emp=>{
+        const option = document.createElement('option');
+        option.value = emp;
+        option.text = emp;
+        select.appendChild(option);
+    });
+}
+renderEmployeeDropdown();
+
+function renderAttendance(filteredLogs){
+    const emp = select.value;
+    if(!emp) { document.getElementById('attendanceTable').innerHTML=''; return; }
+    const logs = filteredLogs || attendanceLogs[emp] || [];
+    const tbody = document.getElementById('attendanceTable');
+    tbody.innerHTML='';
+    logs.forEach((log,index)=>{
+        const row = document.createElement('tr');
+        row.innerHTML=`
+            <td>${index+1}</td>
+            <td>${emp}</td>
+            <td><input type="date" value="${log.date}" onchange="updateLog(${index}, 'date', this.value)"></td>
+            <td><input type="time" value="${log.timeIn}" onchange="updateLog(${index}, 'timeIn', this.value)"></td>
+            <td><input type="time" value="${log.timeOut}" onchange="updateLog(${index}, 'timeOut', this.value)"></td>
+            <td>
+                <select onchange="updateLog(${index}, 'status', this.value)">
+                    <option value="Present" ${log.status==='Present'?'selected':''}>Present</option>
+                    <option value="Absent" ${log.status==='Absent'?'selected':''}>Absent</option>
+                    <option value="On Leave" ${log.status==='On Leave'?'selected':''}>On Leave</option>
+                </select>
+            </td>
+            <td><button class="delete-btn" onclick="deleteLog(${index})">Delete</button></td>
+        `;
+        tbody.appendChild(row);
+    });
+}
+
+function addLog(){
+    const emp = select.value;
+    if(!emp) return alert('Select employee');
+    const date=document.getElementById('date').value;
+    const timeIn=document.getElementById('timeIn').value;
+    const timeOut=document.getElementById('timeOut').value;
+    const status=document.getElementById('status').value;
+    if(!date||!timeIn||!timeOut) return alert('Fill all fields');
+
+    if(!attendanceLogs[emp]) attendanceLogs[emp]=[];
+    attendanceLogs[emp].push({date,timeIn,timeOut,status});
+    localStorage.setItem('attendanceLogs', JSON.stringify(attendanceLogs));
+    renderAttendance();
+}
+
+function updateLog(index, field, value){
+    const emp = select.value;
+    attendanceLogs[emp][index][field] = value;
+    localStorage.setItem('attendanceLogs', JSON.stringify(attendanceLogs));
+}
+
+function deleteLog(index){
+    const emp = select.value;
+    if(!confirm('Delete this log?')) return;
+    attendanceLogs[emp].splice(index,1);
+    localStorage.setItem('attendanceLogs', JSON.stringify(attendanceLogs));
+    renderAttendance();
+}
+
+function filterByMonth(){
+    const emp = select.value;
+    const month = document.getElementById('month').value;
+    if(!emp) return;
+    if(!month) return renderAttendance();
+    const filtered = attendanceLogs[emp].filter(log=>log.date.startsWith(month));
+    renderAttendance(filtered);
+}
+
+function downloadCSV(){
+    const emp = select.value;
+    if(!emp) return alert('Select employee');
+    let csv = 'Name,Date,Time In,Time Out,Status\n';
+    attendanceLogs[emp].forEach(log=>{
+        csv += `${emp},${log.date},${log.timeIn},${log.timeOut},${log.status}\n`;
+    });
+    const blob = new Blob([csv],{type:'text/csv'});
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `${emp}_attendance.csv`;
+    link.click();
+}
+
+select.addEventListener('change', renderAttendance);
+</script>
+</body>
+</html>
